@@ -109,4 +109,34 @@ public class ObligationController {
                 .filter(o -> o.getStatus() == Obligation.Status.OVERDUE)
                 .toList();
     }
+
+    public boolean deleteObligation(Long id) {
+        repository.delete(id);
+        return true;
+    }
+
+    public java.util.Optional<Obligation> updateObligation(Obligation obligation) {
+        if (obligation.getId() == null) {
+            return java.util.Optional.empty();
+        }
+
+        // normalize installments when changing installment settings
+        if (obligation.isInstallment()) {
+            // rebuild installments according to numberOfInstallments
+            obligation.getInstallments().clear();
+            if (obligation.getNumberOfInstallments() > 1) {
+                createInstallments(obligation);
+            } else {
+                obligation.getInstallments().add(createSingleInstallment(obligation));
+            }
+        } else {
+            // not installment: keep a single installment representing full amount
+            obligation.getInstallments().clear();
+            obligation.getInstallments().add(createSingleInstallment(obligation));
+        }
+
+        updateObligationStatus(obligation);
+        repository.save(obligation);
+        return java.util.Optional.of(obligation);
+    }
 }

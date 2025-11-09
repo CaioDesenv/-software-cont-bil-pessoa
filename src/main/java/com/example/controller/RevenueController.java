@@ -36,4 +36,12 @@ public class RevenueController {
     public void deleteRevenue(String id) {
         repository.delete(id);
     }
+
+    public java.util.Optional<Revenue> updateRevenue(Revenue revenue) {
+        if (revenue.getId() == null) {
+            return java.util.Optional.empty();
+        }
+        repository.save(revenue);
+        return java.util.Optional.of(revenue);
+    }
 }

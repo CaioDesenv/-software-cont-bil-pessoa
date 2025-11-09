@@ -42,19 +42,25 @@ public class Main {
             System.out.println("=== DESPESAS ===");
             System.out.println("1. Cadastrar Categoria de Despesa");
             System.out.println("2. Listar Categorias de Despesa");
-            System.out.println("3. Cadastrar Obrigação");
-            System.out.println("4. Listar Obrigações");
-            System.out.println("5. Marcar Parcela como Paga");
+            System.out.println("3. Atualizar Categoria");
+            System.out.println("4. Excluir Categoria");
+            System.out.println("5. Cadastrar Obrigação");
+            System.out.println("6. Listar Obrigações");
+            System.out.println("7. Atualizar Obrigação");
+            System.out.println("8. Excluir Obrigação");
+            System.out.println("9. Marcar Parcela como Paga");
             System.out.println("\n=== RECEITAS ===");
-            System.out.println("6. Cadastrar Receita");
-            System.out.println("7. Listar Receitas");
+            System.out.println("10. Cadastrar Receita");
+            System.out.println("11. Listar Receitas");
+            System.out.println("12. Atualizar Receita");
+            System.out.println("13. Excluir Receita");
             System.out.println("\n0. Sair");
             
             int option = input.readInteger(
                 "Escolha uma opção",
                 "1",
                 0,
-                7
+                13
             );
 
             switch (option) {
@@ -65,19 +71,37 @@ public class Main {
                     listarCategorias();
                     break;
                 case 3:
-                    cadastrarObrigacao();
+                    atualizarCategoria();
                     break;
                 case 4:
-                    listarObrigacoes();
+                    excluirCategoria();
                     break;
                 case 5:
-                    marcarParcelaPaga();
+                    cadastrarObrigacao();
                     break;
                 case 6:
-                    cadastrarReceita();
+                    listarObrigacoes();
                     break;
                 case 7:
+                    atualizarObrigacao();
+                    break;
+                case 8:
+                    excluirObrigacao();
+                    break;
+                case 9:
+                    marcarParcelaPaga();
+                    break;
+                case 10:
+                    cadastrarReceita();
+                    break;
+                case 11:
                     listarReceitas();
+                    break;
+                case 12:
+                    atualizarReceita();
+                    break;
+                case 13:
+                    excluirReceita();
                     break;
                 case 0:
                     running = false;
@@ -87,6 +111,216 @@ public class Main {
             }
         }
         scanner.close();
+    }
+
+    private static void atualizarCategoria() {
+        input.printHeader("Atualizar Categoria");
+        try {
+            var categorias = categoryController.getAllCategories();
+            if (categorias.isEmpty()) {
+                input.printError("Não há categorias cadastradas!");
+                return;
+            }
+
+            categorias.forEach(c -> System.out.printf("%d. %s%n", c.getId(), c.getName()));
+            int categoriaId = input.readInteger("Escolha a categoria pelo número", "1", 1, categorias.size());
+            var opt = categoryController.getCategoryById((long) categoriaId);
+            if (opt.isEmpty()) {
+                input.printError("Categoria não encontrada");
+                return;
+            }
+            Category category = opt.get();
+
+            if (input.readYesNo("Alterar nome? (S/N)", "S/N")) {
+                category.setName(input.readString("Nome da categoria", category.getName()));
+            }
+            if (input.readYesNo("Alterar descrição? (S/N)", "S/N")) {
+                category.setDescription(input.readString("Descrição da categoria", category.getDescription()));
+            }
+            if (input.readYesNo("Alterar limite mensal? (S/N)", "S/N")) {
+                category.setBudgetLimit(input.readMoney("Limite mensal de gastos", category.getBudgetLimit().toString()));
+            }
+
+            categoryController.updateCategory(category);
+            input.printSuccess("Categoria atualizada com sucesso!");
+        } catch (Exception e) {
+            input.printError("Erro ao atualizar categoria: " + e.getMessage());
+        }
+    }
+
+    private static void excluirCategoria() {
+        input.printHeader("Excluir Categoria");
+        try {
+            var categorias = categoryController.getAllCategories();
+            if (categorias.isEmpty()) {
+                input.printError("Não há categorias cadastradas!");
+                return;
+            }
+            categorias.forEach(c -> System.out.printf("%d. %s%n", c.getId(), c.getName()));
+            int categoriaId = input.readInteger("Escolha a categoria a excluir pelo número", "1", 1, categorias.size());
+            boolean ok = categoryController.deleteCategory((long) categoriaId);
+            if (ok) {
+                input.printSuccess("Categoria excluída com sucesso!");
+            } else {
+                input.printError("Falha ao excluir categoria");
+            }
+        } catch (Exception e) {
+            input.printError("Erro ao excluir categoria: " + e.getMessage());
+        }
+    }
+
+    private static void atualizarObrigacao() {
+        input.printHeader("Atualizar Obrigação");
+        try {
+            var obrigacoes = obligationController.getAllObligations();
+            if (obrigacoes.isEmpty()) {
+                input.printError("Não há obrigações cadastradas!");
+                return;
+            }
+            obrigacoes.forEach(o -> System.out.printf("%d. %s - R$ %.2f%n", o.getId(), o.getDescription(), o.getTotalAmount()));
+            int id = input.readInteger("Escolha a obrigação pelo número", "1", 1, obrigacoes.size());
+            var opt = obligationController.getObligationById((long) id);
+            if (opt.isEmpty()) {
+                input.printError("Obrigação não encontrada");
+                return;
+            }
+            Obligation ob = opt.get();
+
+            if (input.readYesNo("Alterar descrição? (S/N)", "S/N")) {
+                ob.setDescription(input.readString("Descrição da obrigação", ob.getDescription()));
+            }
+            if (input.readYesNo("Alterar valor total? (S/N)", "S/N")) {
+                ob.setTotalAmount(input.readMoney("Valor total", ob.getTotalAmount().toString()));
+            }
+            if (input.readYesNo("Alterar data de vencimento? (S/N)", "S/N")) {
+                ob.setFirstDueDate(input.readDate("Data de vencimento", ob.getFirstDueDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
+            }
+            if (input.readYesNo("Alterar categoria? (S/N)", "S/N")) {
+                var categorias = categoryController.getAllCategories();
+                categorias.forEach(c -> System.out.printf("%d. %s%n", c.getId(), c.getName()));
+                int catId = input.readInteger("Escolha a categoria pelo número", "1", 1, categorias.size());
+                ob.setCategory(categoryController.getCategoryById((long) catId).orElse(ob.getCategory()));
+            }
+            if (input.readYesNo("Alterar parcelamento? (S/N)", "S/N")) {
+                boolean parcelada = input.readYesNo("A obrigação é parcelada? (S/N)", "S/N");
+                ob.setInstallment(parcelada);
+                if (parcelada) {
+                    int n = input.readInteger("Número de parcelas", Integer.toString(ob.getNumberOfInstallments()), 1, 48);
+                    ob.setNumberOfInstallments(n);
+                } else {
+                    ob.setNumberOfInstallments(1);
+                }
+            }
+            if (input.readYesNo("Alterar prioridade? (S/N)", "S/N")) {
+                System.out.println("1. BAIXA\n2. MÉDIA\n3. ALTA");
+                int p = input.readInteger("Prioridade", "2", 1, 3);
+                ob.setPriority(p == 1 ? Obligation.Priority.LOW : p == 2 ? Obligation.Priority.MEDIUM : Obligation.Priority.HIGH);
+            }
+
+            obligationController.updateObligation(ob);
+            input.printSuccess("Obrigação atualizada com sucesso!");
+        } catch (Exception e) {
+            input.printError("Erro ao atualizar obrigação: " + e.getMessage());
+        }
+    }
+
+    private static void excluirObrigacao() {
+        input.printHeader("Excluir Obrigação");
+        try {
+            var obrigacoes = obligationController.getAllObligations();
+            if (obrigacoes.isEmpty()) {
+                input.printError("Não há obrigações cadastradas!");
+                return;
+            }
+            obrigacoes.forEach(o -> System.out.printf("%d. %s - R$ %.2f%n", o.getId(), o.getDescription(), o.getTotalAmount()));
+            int id = input.readInteger("Escolha a obrigação a excluir pelo número", "1", 1, obrigacoes.size());
+            boolean ok = obligationController.deleteObligation((long) id);
+            if (ok) {
+                input.printSuccess("Obrigação excluída com sucesso!");
+            } else {
+                input.printError("Falha ao excluir obrigação");
+            }
+        } catch (Exception e) {
+            input.printError("Erro ao excluir obrigação: " + e.getMessage());
+        }
+    }
+
+    private static void atualizarReceita() {
+        input.printHeader("Atualizar Receita");
+        try {
+            var receitas = revenueController.getAllRevenues();
+            if (receitas.isEmpty()) {
+                input.printError("Não há receitas cadastradas!");
+                return;
+            }
+            for (int i = 0; i < receitas.size(); i++) {
+                var r = receitas.get(i);
+                System.out.printf("%d. %s - R$ %.2f (id=%s)%n", i + 1, r.getDescription(), r.getAmount(), r.getId());
+            }
+            int idx = input.readInteger("Escolha a receita pelo número", "1", 1, receitas.size()) - 1;
+            var rev = receitas.get(idx);
+
+            if (input.readYesNo("Alterar descrição? (S/N)", "S/N")) {
+                rev.setDescription(input.readString("Descrição da receita", rev.getDescription()));
+            }
+            if (input.readYesNo("Alterar valor? (S/N)", "S/N")) {
+                rev.setAmount(input.readMoney("Valor", rev.getAmount().toString()));
+            }
+            if (input.readYesNo("Alterar tipo/frequência/data? (S/N)", "S/N")) {
+                System.out.println("Tipos disponíveis:");
+                for (Revenue.RevenueType type : Revenue.RevenueType.values()) {
+                    System.out.printf("%d. %s%n", type.ordinal() + 1, type.getDescription());
+                }
+                int tipoIndex = input.readInteger("Escolha o tipo de receita", "1", 1, Revenue.RevenueType.values().length);
+                rev.setType(Revenue.RevenueType.values()[tipoIndex - 1]);
+
+                System.out.println("Frequências disponíveis:");
+                for (Revenue.FrequencyType freq : Revenue.FrequencyType.values()) {
+                    System.out.printf("%d. %s%n", freq.ordinal() + 1, freq.getDescription());
+                }
+                int freqIndex = input.readInteger("Escolha a categoria", "1", 1, Revenue.FrequencyType.values().length);
+                rev.setFrequencyType(Revenue.FrequencyType.values()[freqIndex - 1]);
+
+                if (rev.getType() == Revenue.RevenueType.MONTHLY) {
+                    rev.setFixedAmount(input.readYesNo("O valor é fixo? (S/N)", "S/N"));
+                    rev.setFixedDate(input.readYesNo("A data é fixa? (S/N)", "S/N"));
+                    if (rev.isFixedDate()) {
+                        rev.setFixedDayOfMonth(input.readInteger("Dia do mês para recebimento", Integer.toString(rev.getFixedDayOfMonth()), 1, 31));
+                        rev.setExpectedDate(LocalDate.now().withDayOfMonth(rev.getFixedDayOfMonth()));
+                    } else {
+                        rev.setExpectedDate(input.readDate("Data prevista para recebimento", rev.getExpectedDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
+                    }
+                } else {
+                    rev.setExpectedDate(input.readDate("Data prevista para recebimento", rev.getExpectedDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
+                }
+            }
+
+            revenueController.updateRevenue(rev);
+            input.printSuccess("Receita atualizada com sucesso!");
+        } catch (Exception e) {
+            input.printError("Erro ao atualizar receita: " + e.getMessage());
+        }
+    }
+
+    private static void excluirReceita() {
+        input.printHeader("Excluir Receita");
+        try {
+            var receitas = revenueController.getAllRevenues();
+            if (receitas.isEmpty()) {
+                input.printError("Não há receitas cadastradas!");
+                return;
+            }
+            for (int i = 0; i < receitas.size(); i++) {
+                var r = receitas.get(i);
+                System.out.printf("%d. %s - R$ %.2f (id=%s)%n", i + 1, r.getDescription(), r.getAmount(), r.getId());
+            }
+            int idx = input.readInteger("Escolha a receita a excluir pelo número", "1", 1, receitas.size()) - 1;
+            var r = receitas.get(idx);
+            revenueController.deleteRevenue(r.getId());
+            input.printSuccess("Receita excluída com sucesso!");
+        } catch (Exception e) {
+            input.printError("Erro ao excluir receita: " + e.getMessage());
+        }
     }
 
     private static void cadastrarCategoria() {
